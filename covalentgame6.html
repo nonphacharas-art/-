@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<title>เกมพันธะโคเวเลนต์ ม.4</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  .correct { background-color: #4ade80 !important; animation: flashGreen 0.5s; }
+  .wrong { background-color: #f87171 !important; animation: shake 0.5s; }
+  @keyframes flashGreen { 0%,100%{opacity:1} 50%{opacity:0.5} }
+  @keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-5px)} 75%{transform:translateX(5px)} }
+</style>
+</head>
+<body class="bg-gradient-to-br from-indigo-200 to-purple-300 min-h-screen flex items-center justify-center font-sans">
+
+<!-- หน้า Intro -->
+<div id="intro" class="w-full max-w-3xl bg-white rounded-3xl shadow-2xl p-8 text-center">
+  <h1 class="text-5xl font-bold text-purple-700 mb-4 animate-bounce">🧪 เกมพันธะโคเวเลนต์</h1>
+  <p class="text-lg text-gray-700 mb-6">ตอบคำถามให้ถูกต้อง 20 ข้อ สะสมคะแนน และสนุกไปกับเอฟเฟกต์!</p>
+  <button id="startBtn" 
+    class="bg-purple-600 text-white px-8 py-3 rounded-full text-2xl hover:bg-purple-700 transition-transform transform hover:scale-110">
+    เริ่มเล่น
+  </button>
+</div>
+
+<!-- หน้าเกม -->
+<div id="game" class="hidden w-full max-w-3xl bg-white rounded-3xl shadow-2xl p-8">
+  <p id="question" class="text-2xl text-gray-800 mb-6 text-center"></p>
+  <div id="choices" class="flex flex-col gap-4"></div>
+  <div class="flex justify-between mt-6 items-center">
+    <p class="text-xl">คะแนน: <span id="score" class="font-bold text-purple-700">0</span></p>
+    <button id="hintBtn" class="bg-yellow-400 text-white px-4 py-2 rounded-full hover:bg-yellow-500">💡 ใบ้</button>
+  </div>
+</div>
+
+<!-- เสียง -->
+<audio id="correctSound" src="https://cdn.pixabay.com/download/audio/2022/03/15/audio_3d97bb2b69.mp3?filename=correct-2-46134.mp3"></audio>
+<audio id="wrongSound" src="https://cdn.pixabay.com/download/audio/2022/03/15/audio_47dc40cc85.mp3?filename=wrong-buzzer-46134.mp3"></audio>
+
+<script>
+const startBtn = document.getElementById("startBtn");
+const intro = document.getElementById("intro");
+const game = document.getElementById("game");
+const hintBtn = document.getElementById("hintBtn");
+const correctSound = document.getElementById("correctSound");
+const wrongSound = document.getElementById("wrongSound");
+
+startBtn.addEventListener("click", () => {
+  intro.classList.add("hidden");
+  game.classList.remove("hidden");
+  showQuestion();
+});
+
+const questions = [
+  { q: "พันธะโคเวเลนต์เกิดจากการ...", a: ["ถ่ายโอนอิเล็กตรอน", "ใช้อิเล็กตรอนร่วมกัน", "แลกเปลี่ยนโปรตอน"], correct: 1 },
+  { q: "H₂ เกิดพันธะชนิดใด?", a: ["ไอออนิก", "โคเวเลนต์", "โลหะ"], correct: 1 },
+  { q: "O₂ มีพันธะอะไร?", a: ["พันธะเดี่ยว", "พันธะคู่", "พันธะสาม"], correct: 1 },
+  { q: "N₂ มีการใช้อิเล็กตรอนร่วมกันกี่คู่?", a: ["1 คู่", "2 คู่", "3 คู่"], correct: 2 },
+  { q: "CH₄ มีพันธะโคเวเลนต์กี่พันธะ?", a: ["2", "3", "4"], correct: 2 },
+  { q: "H₂O มีพันธะโคเวเลนต์กี่พันธะ?", a: ["1", "2", "3"], correct: 1 },
+  { q: "CO₂ มีพันธะชนิดใด?", a: ["พันธะเดี่ยว", "พันธะคู่", "พันธะสาม"], correct: 1 },
+  { q: "NH₃ มีพันธะโคเวเลนต์กี่พันธะ?", a: ["2", "3", "4"], correct: 1 },
+  { q: "พันธะโคเวเลนต์ไม่ขั้วเกิดจาก...", a: ["แชร์อิเล็กตรอนเท่าๆ กัน", "ถ่ายโอนอิเล็กตรอน", "แชร์อิเล็กตรอนไม่เท่ากัน"], correct: 0 },
+  { q: "พันธะโคเวเลนต์ขั้วเกิดจาก...", a: ["แชร์อิเล็กตรอนเท่าๆ กัน", "แชร์อิเล็กตรอนไม่เท่ากัน", "พันธะโลหะ"], correct: 1 },
+  { q: "HCl เป็นพันธะชนิดใด?", a: ["ไม่ขั้ว", "ขั้ว", "โลหะ"], correct: 1 },
+  { q: "Cl₂ เป็นพันธะชนิดใด?", a: ["โคเวเลนต์ไม่ขั้ว", "โคเวเลนต์ขั้ว", "ไอออนิก"], correct: 0 },
+  { q: "คุณสมบัติของสารโคเวเลนต์ส่วนใหญ่คือ...", a: ["จุดหลอมเหลวต่ำ", "จุดหลอมเหลวสูง", "นำไฟฟ้าได้ดี"], correct: 0 },
+  { q: "เพชรเป็นโครงสร้างโคเวเลนต์แบบ...", a: ["โมเลกุลเดี่ยว", "โครงสร้างโมเลกุลยักษ์", "พันธะโลหะ"], correct: 1 },
+  { q: "Lewis structure ใช้แทนอะไร?", a: ["โปรตอน", "อิเล็กตรอนวงนอก", "นิวตรอน"], correct: 1 },
+  { q: "Octet rule หมายถึง...", a: ["อิเล็กตรอน 8 ตัวในชั้นใน", "อิเล็กตรอน 8 ตัวในชั้นนอก", "โปรตอน 8 ตัว"], correct: 1 },
+  { q: "โมเลกุล H₂O มีมุมประมาณเท่าใด?", a: ["90°", "104.5°", "180°"], correct: 1 },
+  { q: "CCl₄ มีพันธะโคเวเลนต์กี่พันธะ?", a: ["2", "3", "4"], correct: 2 },
+  { q: "SO₂ มีพันธะโคเวเลนต์กี่พันธะ?", a: ["2 พันธะคู่", "1 พันธะเดี่ยว + 1 พันธะคู่", "3 พันธะเดี่ยว"], correct: 1 },
+  { q: "CO มีพันธะโคเวเลนต์กี่พันธะ?", a: ["พันธะเดี่ยว", "พันธะคู่", "พันธะสาม"], correct: 2 }
+];
+
+let score = 0;
+let current = 0;
+
+function showQuestion() {
+  if(current >= questions.length){
+    game.innerHTML = `
+      <h1 class="text-4xl font-bold text-center text-green-600 animate-bounce">🎉 จบเกม!</h1>
+      <p class="text-2xl text-center mt-4">คะแนนของคุณ: <span class="font-bold">${score}/${questions.length}</span></p>
+      <button onclick="location.reload()" 
+        class="mt-6 w-full bg-purple-600 text-white py-3 rounded-full hover:bg-purple-700 text-xl transition-transform transform hover:scale-110">
+        เล่นอีกครั้ง
+      </button>
+    `;
+    return;
+  }
+  const q = questions[current];
+  document.getElementById("question").textContent = (current+1) + ". " + q.q;
+  const choicesDiv = document.getElementById("choices");
+  choicesDiv.innerHTML = "";
+  q.a.forEach((choice, i) => {
+    const btn = document.createElement("button");
+    btn.textContent = choice;
+    btn.className = "w-full bg-blue-500 text-white py-2 rounded-xl hover:bg-blue-600 transition";
+    btn.onclick = () => checkAnswer(i, btn);
+    choicesDiv.appendChild(btn);
+  });
+}
+
+function checkAnswer(i, btn){
+  const q = questions[current];
+  if(i === q.correct){
+    score++;
+    btn.classList.add("correct");
+    correctSound.play();
+  } else {
+    btn.classList.add("wrong");
+    wrongSound.play();
+  }
+  document.getElementById("score").textContent = score;
+  setTimeout(() => {
+    current++;
+    showQuestion();
+  }, 600);
+}
+
+// ปุ่มใบ้
+hintBtn.addEventListener("click", () => {
+  const q = questions[current];
+  const buttons = document.getElementById("choices").children;
+  for(let i=0; i<buttons.length; i++){
+    if(i !== q.correct){
+      buttons[i].disabled = true;
+      buttons[i].classList.add("opacity-50");
+    }
+  }
+});
+
+</script>
+</body>
+</html>
